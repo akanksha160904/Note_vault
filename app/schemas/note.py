@@ -1,26 +1,33 @@
+
 from datetime import datetime
 
-from pydantic import BaseModel,ConfigDict,Field
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class NoteBase(BaseModel):
-    title: str=Field(min_length=1,max_length=200)
-    content: str=""
+    title: str = Field(min_length=1, max_length=200)
+    content: str = ""
     is_pinned: bool = False
 
 
-#it validate the api links when any one in our application try  to create a notes
+# Validate the data when creating a note.
 class NoteCreate(NoteBase):
     pass
 
-#clinet json-->Fastapi--->dictionary
-class NoteUpdate(BaseModel):
-    title: str | None = Field(default=None,min_length=1,max_length=200)
-    content: str | None=None
-    is_pinned: bool | None=None
 
+# Only update fields provided by the client.
+class NoteUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    content: str | None = None
+    is_pinned: bool | None = None
+
+
+# Format note data returned by the API.
 class NoteRead(NoteBase):
-    model_config=ConfigDict(from_attributes=True)
-    id:int
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
     user_id: int
     created_at: datetime
     updated_at: datetime
+    deleted_at: datetime | None = None

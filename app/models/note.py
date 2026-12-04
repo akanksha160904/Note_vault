@@ -1,28 +1,55 @@
+
 from datetime import datetime
 
-from sqlalchemy import String,func,ForeignKey,Text
-from sqlalchemy.orm import Mapped,mapped_column,relationship
+from sqlalchemy import String, func, ForeignKey, Text, DateTime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.models.note_tags import note_tags
 
-class Note(Base):
-    __tablename__="notes"
 
-    id: Mapped[int]=mapped_column(primary_key=True)
+class Note(Base):
+    __tablename__ = "notes"
+
+    # Basic details of each note
+    id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
-    content: Mapped[str] = mapped_column(Text,default="")
-    is_pinned: Mapped[bool]=mapped_column(default=False)
-    user_id: Mapped[int]=mapped_column(
-        ForeignKey("users.id",ondelete="CASCADE"),index=True
+    content: Mapped[str] = mapped_column(Text, default="")
+    is_pinned: Mapped[bool] = mapped_column(default=False)
+
+    # Connect each note to the user who created it
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True
     )
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now()) 
-    updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now()) 
-    
-    user: Mapped["User"]=relationship(back_populates="notes") 
-    tags: Mapped[list["Tag"]] = relationship( 
-        secondary=note_tags, back_populates="notes" 
-    ) 
-    
-    def __repr__(self) -> str: 
+
+    # Keep track of when a note was created or updated
+    created_at: Mapped[datetime] = mapped_column(
+        server_default=func.now()
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        server_default=func.now(),
+        onupdate=func.now()
+    )
+
+    # A deleted note gets a timestamp instead of being removed
+    # If this is None, the note is still active
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+        index=True
+    )
+
+    # Relationships with users and tags
+    user: Mapped["User"] = relationship(
+        back_populates="notes"
+    )
+
+    tags: Mapped[list["Tag"]] = relationship(
+        secondary=note_tags,
+        back_populates="notes"
+    )
+
+    def __repr__(self) -> str:
         return f"<Note id={self.id} title={self.title!r}>"
